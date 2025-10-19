@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Analisis Titik Rawan Kecelakaan (Blackspot) Kabupaten Sukabumi</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; }
+    #map { width: 100%; height: 100vh; }
+    .popup-content { font-family: Arial, sans-serif; line-height: 1.4; }
+    .popup-content h4 { margin: 0 0 5px; color: #b30000; }
+    .popup-content p { margin: 2px 0; }
+    .leaflet-tooltip {
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      font-size: 13px;
+      padding: 3px 6px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // ===============================
+    // INISIALISASI MAP & BASE LAYER
+    // ===============================
+    var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    });
+
+    var satellite = L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains:['mt0','mt1','mt2','mt3'],
+      attribution: '© Google Satellite'
+    });
+
+    var map = L.map('map', {
+      center: [-6.9241, 106.9284],
+      zoom: 11,
+      layers: [osm] // default layer
+    });
+
+    // ===============================
+    // DATA GEOJSON BLACKSPOT
+    // ===============================
+    var blackspotData = {
+      "type": "FeatureCollection",
+      "features": [
+        { "type": "Feature", "properties": { "nama": "Jl. Raya Sukabumi - Cibadak", "kecelakaan": "Motor vs Truk", "korban": "2 luka berat, 1 meninggal", "waktu": "05 Apr 2025, 14:30 WIB" }, "geometry": { "type": "Point", "coordinates": [106.9425, -6.9218] } },
+        { "type": "Feature", "properties": { "nama": "Jl. Raya Sukaraja", "kecelakaan": "Tabrakan beruntun", "korban": "3 luka ringan", "waktu": "10 Mei 2025, 08:15 WIB" }, "geometry": { "type": "Point", "coordinates": [106.975, -6.933] } },
+        { "type": "Feature", "properties": { "nama": "Jl. Raya Cicurug", "kecelakaan": "Mobil terguling", "korban": "1 luka berat", "waktu": "02 Jun 2025, 21:10 WIB" }, "geometry": { "type": "Point", "coordinates": [106.783, -6.823] } },
+        { "type": "Feature", "properties": { "nama": "Jl. Cibolang Kaler", "kecelakaan": "Tertabrak bus", "korban": "1 meninggal", "waktu": "19 Jul 2025, 07:45 WIB" }, "geometry": { "type": "Point", "coordinates": [106.931, -6.901] } },
+        { "type": "Feature", "properties": { "nama": "Jl. Pelabuhan II", "kecelakaan": "Tabrakan mobil vs motor", "korban": "2 luka ringan", "waktu": "25 Ags 2025, 16:20 WIB" }, "geometry": { "type": "Point", "coordinates": [106.898, -6.941] } },
+        { "type": "Feature", "properties": { "nama": "Jl. Raya Cibadak - Parungkuda", "kecelakaan": "Truk rem blong", "korban": "4 luka berat", "waktu": "10 Sep 2025, 12:10 WIB" }, "geometry": { "type": "Point", "coordinates": [106.842, -6.879] } }
+      ]
+    };
+
+    var redIcon = L.icon({
+      iconUrl: 'https://cdn-icons-png.flaticon.com/512/484/484167.png',
+      iconSize: [30, 30],
+      iconAnchor: [15, 30],
+      popupAnchor: [0, -25]
+    });
+
+    var markerLayer = L.geoJSON(blackspotData, {
+      pointToLayer: function(feature, latlng) {
+        return L.marker(latlng, { icon: redIcon });
+      },
+      onEachFeature: function(feature, layer) {
+        layer.bindTooltip(feature.properties.nama);
+        layer.bindPopup(`
+          <div class="popup-content">
+            <h4>${feature.properties.nama}</h4>
+            <p><strong>Kecelakaan:</strong> ${feature.properties.kecelakaan}</p>
+            <p><strong>Korban:</strong> ${feature.properties.korban}</p>
+            <p><strong>Waktu:</strong> ${feature.properties.waktu}</p>
+            <button onclick="alert('Fitur laporan lokasi akan ditambahkan!')">Laporkan Lokasi</button>
+          </div>
+        `);
+        layer.on('click', function() {
+          map.setView(layer.getLatLng(), 14);
+        });
+      }
+    });
+
+    // ===============================
+    // POLYLINE (JALUR JALAN UTAMA)
+    // ===============================
+    var polylineLayer = L.polyline([
+      [-6.9218, 106.9425],
+      [-6.933, 106.975],
+      [-6.941, 106.898],
+      [-6.879, 106.842],
+      [-6.823, 106.783]
+    ], {
+      color: 'blue',
+      weight: 4,
+      opacity: 0.7
+    }).bindPopup("Jalur utama penghubung antar kecamatan");
+
+    // ===============================
+    // POLYGON (BATAS KECAMATAN DUMMY)
+    // ===============================
+    var polygonLayer = L.polygon([
+      [-6.89, 106.90],
+      [-6.92, 106.97],
+      [-6.96, 106.95],
+      [-6.94, 106.88]
+    ], {
+      color: 'green',
+      fillColor: '#00FF00',
+      fillOpacity: 0.2
+    }).bindPopup("Batas wilayah Kecamatan Sukaraja (contoh)");
+
+    // ===============================
+    // KONTROL LAYER
+    // ===============================
+    var baseMaps = {
+      "OpenStreetMap": osm,
+      "Satellite": satellite
+    };
+
+    var overlayMaps = {
+      "Titik Blackspot": markerLayer,
+      "Jalur Utama": polylineLayer,
+      "Batas Kecamatan": polygonLayer
+    };
+
+    L.control.layers(baseMaps, overlayMaps).addTo(map);
+
+    // Default tampil semua overlay
+    markerLayer.addTo(map);
+    polylineLayer.addTo(map);
+    polygonLayer.addTo(map);
+  </script>
+</body>
+</html>
